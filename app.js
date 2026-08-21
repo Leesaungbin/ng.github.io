@@ -76,17 +76,19 @@ async function loadBase(){
 }
 function isAdmin(){return state.profile && state.profile.role==="admin"}
 function sidebar(){
-  return `<aside class="sidebar" id="sidebar">
-    <div class="brand"><div class="brand-logo">농작</div><div><div class="brand-name">농작 발주몰</div><div class="brand-sub">${state.session?"판매자 전용":""}</div></div></div>
-    <div class="nav-section">
+  const menu = state.session ? `
       <a class="nav-item ${route()==="/dashboard"?"active":""}" href="#/dashboard"><span class="ico">⌂</span>홈</a>
-      <a class="nav-item ${route()==="/products"?"active":""}" href="#/products"><span class="ico">□</span>상품 관리</a>
+      <a class="nav-item ${route()==="/products"?"active":""}" href="#/products"><span class="ico">□</span>${isAdmin()?"상품 관리":"상품 리스트"}</a>
       <a class="nav-item ${route()==="/order-entry"?"active":""}" href="#/order-entry"><span class="ico">▣</span>주문 입력</a>
       <a class="nav-item ${route()==="/orders"?"active":""}" href="#/orders"><span class="ico">▤</span>주문 관리</a>
       <a class="nav-item ${route()==="/cs"?"active":""}" href="#/cs"><span class="ico">◎</span>CS 관리</a>
       <a class="nav-item ${route()==="/settlement"?"active":""}" href="#/settlement"><span class="ico">◉</span>정산 관리</a>
-      <a class="nav-item ${route()==="/notices"?"active":""}" href="#/notices"><span class="ico">?</span>공지사항</a>
-    </div>
+      <a class="nav-item ${route()==="/notices"?"active":""}" href="#/notices"><span class="ico">?</span>공지사항</a>` : `
+      <a class="nav-item ${route()==="/products"?"active":""}" href="#/products"><span class="ico">⌂</span>홈</a>
+      <a class="nav-item ${route()==="/notices"?"active":""}" href="#/notices"><span class="ico">?</span>공지사항</a>`;
+  return `<aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-logo">농작</div><div><div class="brand-name">농작 발주몰</div><div class="brand-sub">${state.session?"판매자 전용":"B2B ORDER"}</div></div></div>
+    <div class="nav-section">${menu}</div>
     <div class="contact-card"><strong>Contacts</strong>농작 공급센터<br>평일 09:00 ~ 18:00<br>주말 및 공휴일 휴무</div>
   </aside>`;
 }
@@ -132,12 +134,20 @@ function productsPage(){
 }
 function dashboardPage(){
   if(!state.session) return productsPage();
+  const now=Date.now(), sevenDaysAgo=now-(7*24*60*60*1000);
+  const recentOrders=state.orders.filter(o=>new Date(o.created_at).getTime()>=sevenDaysAgo);
   const counts={wait:0,accepted:0,ordered:0,ready:0,shipping:0,done:0};
-  state.orders.forEach(o=>{if(o.status==="주문대기")counts.wait++; if(o.status==="주문접수")counts.accepted++; if(o.status==="발주완료")counts.ordered++; if(o.status==="배송준비중")counts.ready++; if(o.status==="배송중")counts.shipping++; if(o.status==="배송완료")counts.done++;});
-  const total=state.orders.reduce((a,b)=>a+Number(b.total_amount||0),0);
+  recentOrders.forEach(o=>{if(o.status==="주문대기")counts.wait++; if(o.status==="주문접수")counts.accepted++; if(o.status==="발주완료")counts.ordered++; if(o.status==="배송준비중")counts.ready++; if(o.status==="배송중")counts.shipping++; if(o.status==="배송완료")counts.done++;});
+  const todayKey=new Date().toLocaleDateString("ko-KR");
+  const thisMonth=new Date().getMonth(), thisYear=new Date().getFullYear();
+  const todayTotal=state.orders.filter(o=>new Date(o.created_at).toLocaleDateString("ko-KR")===todayKey).reduce((a,b)=>a+Number(b.total_amount||0),0);
+  const monthTotal=state.orders.filter(o=>{const d=new Date(o.created_at);return d.getFullYear()===thisYear&&d.getMonth()===thisMonth}).reduce((a,b)=>a+Number(b.total_amount||0),0);
+  const productTotals={};
+  state.orders.forEach(o=>(o.order_items||[]).forEach(i=>{const key=i.product_name||"상품";productTotals[key]=(productTotals[key]||0)+Number(i.line_total||0)}));
+  const productRows=Object.entries(productTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return shell(`<div class="page-head"><div><h1>최근 7일간 주문 현황</h1></div><div class="sub">마지막 업데이트 ${new Date().toLocaleString("ko-KR")}</div></div>
     <div class="panel kpi-grid">
-      <div class="kpi"><span class="sub">총 주문건수</span><b>${state.orders.length}</b></div>
+      <div class="kpi"><span class="sub">총 주문건수</span><b>${recentOrders.length}</b></div>
       <div class="kpi"><span class="sub">주문대기</span><b>${counts.wait}</b></div>
       <div class="kpi"><span class="sub">주문접수</span><b>${counts.accepted}</b></div>
       <div class="kpi"><span class="sub">발주완료</span><b>${counts.ordered}</b></div>
@@ -147,8 +157,8 @@ function dashboardPage(){
     </div>
     <div class="dashboard-grid">
       <div class="panel dashboard-card"><h3>공지사항</h3>${state.notices.length?state.notices.slice(0,6).map(n=>`<div class="simple-row"><span>${esc(n.title)}</span><span class="sub">${new Date(n.created_at).toLocaleDateString("ko-KR")}</span></div>`).join(""):`<div class="empty">등록된 공지사항이 없습니다.</div>`}</div>
-      <div class="panel dashboard-card"><h3>기간별 매입</h3><div class="simple-row"><span>오늘</span><b>${won(total)}</b></div><div class="simple-row"><span>이번달</span><b>${won(total)}</b></div></div>
-      <div class="panel dashboard-card"><h3>상품별 매입</h3>${state.orders.length?state.orders.slice(0,6).map(o=>`<div class="simple-row"><span>${esc(o.order_no||"주문")}</span><b>${won(o.total_amount)}</b></div>`).join(""):`<div class="empty">데이터가 없습니다.</div>`}</div>
+      <div class="panel dashboard-card"><h3>기간별 매입</h3><div class="simple-row"><span>오늘</span><b>${won(todayTotal)}</b></div><div class="simple-row"><span>이번 달</span><b>${won(monthTotal)}</b></div></div>
+      <div class="panel dashboard-card"><h3>상품별 매입</h3>${productRows.length?productRows.map(([name,total])=>`<div class="simple-row"><span>${esc(name)}</span><b>${won(total)}</b></div>`).join(""):`<div class="empty">데이터가 없습니다.</div>`}</div>
     </div>`);
 }
 function productDetailPage(id){
@@ -166,7 +176,7 @@ function productDetailPage(id){
 }
 function authLogin(){
   return `<div class="auth-page"><div class="auth-card" style="max-width:520px"><div class="auth-logo"><span>농작</span> 발주몰</div>
-  <div class="form-section"><div class="form-grid"><label>이메일</label><input id="loginEmail" type="email"><label>비밀번호</label><input id="loginPassword" type="password"></div></div>
+  <div class="form-section"><div class="form-grid"><label>이메일(로그인 아이디)</label><input id="loginEmail" type="email" autocomplete="email"><label>비밀번호</label><input id="loginPassword" type="password"></div></div>
   <div class="auth-actions"><button class="btn btn-light" onclick="nav('/products')">나가기</button> <button class="btn btn-primary" onclick="login()">로그인</button></div>
   <div style="text-align:center;margin-top:18px;font-size:12px"><a href="#/signup" style="color:#246bb5">회원가입</a></div>
   ${!hasConfig?`<div style="margin-top:18px;padding:12px;background:#fff6db;font-size:12px">Supabase 연결 전입니다. config.js에 URL과 anon key를 넣으면 실제 로그인이 작동합니다.</div>`:""}
@@ -177,7 +187,7 @@ function authSignup(){
     <div class="accordion">서비스 이용 약관 및 정책 안내</div><div class="accordion">개인정보 수집 및 이용 안내</div>
     <div class="agree-row"><label><input id="agree1" type="checkbox"> 이용약관(필수)에 모두 동의합니다</label><label><input id="agree2" type="checkbox"> 개인정보 수집 및 이용(필수)에 모두 동의합니다</label></div>
     <div class="form-section"><h3>계정 정보</h3><div class="form-grid">
-      <label>이메일*</label><input id="signupEmail" type="email" placeholder="로그인에 사용할 이메일">
+      <label>이메일(로그인 아이디)*</label><input id="signupEmail" type="email" placeholder="로그인 및 계정 복구에 사용할 이메일" autocomplete="email">
       <label>비밀번호*</label><input id="signupPassword" type="password" placeholder="8자 이상 권장">
       <label>비밀번호 확인*</label><input id="signupPassword2" type="password">
       <label>담당자명*</label><input id="managerName">
@@ -241,16 +251,28 @@ async function signup(){
   const email=document.getElementById("signupEmail").value.trim();
   const password=document.getElementById("signupPassword").value;
   if(password!==document.getElementById("signupPassword2").value) return toast("비밀번호가 일치하지 않습니다.");
+  const managerName=document.getElementById("managerName").value.trim();
+  const managerPhone=document.getElementById("managerPhone").value.trim();
+  const businessName=document.getElementById("businessName").value.trim();
+  const representativeName=document.getElementById("representativeName").value.trim();
+  const businessNo=document.getElementById("businessNo").value.trim();
+  const businessType=document.getElementById("businessType").value.trim();
+  const businessItem=document.getElementById("businessItem").value.trim();
+  const address1=document.getElementById("address1").value.trim();
+  if(!email || !password || !managerName || !managerPhone || !businessName || !representativeName || !businessNo || !businessType || !businessItem || !address1) return toast("필수 항목을 모두 입력해주세요.");
+  if(password.length < 8) return toast("비밀번호는 8자 이상 입력해주세요.");
+  const businessNoDigits=businessNo.replace(/\D/g,"");
+  if(businessNoDigits.length!==10) return toast("사업자등록번호 10자리를 확인해주세요.");
   const metadata={
-    manager_name:document.getElementById("managerName").value.trim(),
-    manager_phone:document.getElementById("managerPhone").value.trim(),
-    business_name:document.getElementById("businessName").value.trim(),
-    representative_name:document.getElementById("representativeName").value.trim(),
-    business_no:document.getElementById("businessNo").value.trim(),
-    business_type:document.getElementById("businessType").value.trim(),
-    business_item:document.getElementById("businessItem").value.trim(),
+    manager_name:managerName,
+    manager_phone:managerPhone,
+    business_name:businessName,
+    representative_name:representativeName,
+    business_no:businessNoDigits,
+    business_type:businessType,
+    business_item:businessItem,
     postal_code:document.getElementById("postalCode").value.trim(),
-    address1:document.getElementById("address1").value.trim(),
+    address1:address1,
     address2:document.getElementById("address2").value.trim()
   };
   const {error}=await supabase.auth.signUp({email,password,options:{data:metadata}});
@@ -267,17 +289,10 @@ async function placeOrder(productId){
   const receiver=prompt("수령인명을 입력해주세요.",state.profile?.manager_name||""); if(!receiver)return;
   const phone=prompt("수령인 연락처를 입력해주세요.",state.profile?.manager_phone||""); if(!phone)return;
   const address=prompt("배송지 주소를 입력해주세요.",state.profile?.address1||""); if(!address)return;
-  const total=Number(p.supply_price)*qty;
-  const orderNo="NJ-"+Date.now();
-  const {data:order,error}=await supabase.from("orders").insert({
-    user_id:state.session.user.id,order_no:orderNo,total_amount:total,status:"주문대기",
-    receiver_name:receiver,receiver_phone:phone,address1:address
-  }).select().single();
-  if(error)return toast("주문 실패: "+error.message);
-  const {error:itemErr}=await supabase.from("order_items").insert({
-    order_id:order.id,product_id:p.id,product_name:p.name,quantity:qty,unit_price:p.supply_price,line_total:total
+  const {error}=await supabase.rpc("create_order",{
+    p_product_id:p.id, p_quantity:qty, p_receiver_name:receiver, p_receiver_phone:phone, p_address1:address
   });
-  if(itemErr)return toast("주문 상품 저장 실패: "+itemErr.message);
+  if(error)return toast("주문 실패: "+error.message);
   toast("주문이 접수되었습니다.");await loadBase();nav("/orders");
 }
 function filterCat(el,cat){document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));el.classList.add("active");document.querySelectorAll(".product-card").forEach(c=>c.style.display=(!cat||c.dataset.cat===cat)?"":"none")}
@@ -299,7 +314,24 @@ async function submitCs(){
   const {error}=await supabase.from("cs_requests").insert({user_id:state.session.user.id,order_no:document.getElementById("csOrder").value,type:document.getElementById("csType").value,message:document.getElementById("csMsg").value,status:"접수"});
   if(error)return toast(error.message);document.getElementById("toast-root").innerHTML="";await loadBase();render();
 }
-function openProductAdmin(){toast("관리자 상품등록 화면은 DB 연결 후 활성화됩니다.")}
+function openProductAdmin(){
+  if(!isAdmin()) return toast("관리자만 상품을 등록할 수 있습니다.");
+  document.getElementById("toast-root").innerHTML=`<div class="modal-backdrop"><div class="modal"><h3>상품 등록</h3><div class="form-grid">
+    <label>상품코드*</label><input id="pCode"><label>상품명*</label><input id="pName"><label>카테고리*</label><input id="pCategory" placeholder="국산 과일, 농산물 등">
+    <label>설명</label><textarea id="pDesc"></textarea><label>단위</label><input id="pUnit" value="1박스"><label>공급가*</label><input id="pSupply" type="number" min="0">
+    <label>소비자가</label><input id="pRetail" type="number" min="0"><label>과세여부</label><select id="pTax"><option>비과세</option><option>과세</option></select>
+    <label>택배사</label><input id="pCourier" value="한진택배"><label>배송비 정책</label><input id="pShipping" value="3,000원"><label>발주마감</label><input id="pCutoff" value="10:00">
+    <label>출고지</label><input id="pOrigin"><label>이미지 URL</label><input id="pImage" placeholder="https://..."></div>
+    <div class="auth-actions"><button class="btn btn-light" onclick="document.getElementById('toast-root').innerHTML=''">닫기</button> <button class="btn btn-primary" onclick="submitProduct()">등록</button></div></div></div>`;
+}
+async function submitProduct(){
+  if(!supabase||!isAdmin()) return toast("관리자 권한이 필요합니다.");
+  const code=document.getElementById("pCode").value.trim(), name=document.getElementById("pName").value.trim(), category=document.getElementById("pCategory").value.trim(), supply=Number(document.getElementById("pSupply").value||0);
+  if(!code||!name||!category||supply<0) return toast("상품코드, 상품명, 카테고리, 공급가를 확인해주세요.");
+  const row={code,name,category,description:document.getElementById("pDesc").value.trim(),unit:document.getElementById("pUnit").value.trim()||"1박스",supply_price:supply,retail_price:Number(document.getElementById("pRetail").value||0),tax_type:document.getElementById("pTax").value,courier:document.getElementById("pCourier").value.trim()||"한진택배",shipping_policy:document.getElementById("pShipping").value.trim(),cutoff_time:document.getElementById("pCutoff").value.trim(),origin:document.getElementById("pOrigin").value.trim(),image_url:document.getElementById("pImage").value.trim(),is_published:true,sort_order:state.products.length+1};
+  const {error}=await supabase.from("products").insert(row); if(error) return toast("상품 등록 실패: "+error.message);
+  document.getElementById("toast-root").innerHTML=""; await loadBase(); render(); toast("상품을 등록했습니다.");
+}
 
 function render(){
   document.body.classList.toggle("is-admin",isAdmin());
@@ -319,6 +351,6 @@ function render(){
   document.getElementById("app").innerHTML=html;
 }
 window.addEventListener("hashchange",render);
-Object.assign(window,{nav,login,signup,logout,stepQty,placeOrder,filterCat,filterProducts,resetFilter,searchFromTop,showPayment,exportProducts,openCsModal,submitCs,openProductAdmin});
+Object.assign(window,{nav,login,signup,logout,stepQty,placeOrder,filterCat,filterProducts,resetFilter,searchFromTop,showPayment,exportProducts,openCsModal,submitCs,openProductAdmin,submitProduct});
 init();
 })();
