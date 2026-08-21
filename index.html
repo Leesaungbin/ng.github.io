@@ -1,23 +1,17 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>농작 발주몰</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:#f5f7fb;color:#182033}a{text-decoration:none;color:inherit}.sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:#1769c2;color:#fff;padding:24px 18px}.brand{font-size:22px;font-weight:800;margin-bottom:28px}.brand small{display:block;font-size:11px;opacity:.75;margin-top:4px}.nav a{display:block;padding:12px;border-radius:8px;margin:4px 0}.main{margin-left:220px}.top{height:70px;background:#fff;border-bottom:1px solid #e4e8ef;display:flex;align-items:center;padding:0 24px}.search{width:330px;border:1px solid #e2e6ed;border-radius:9px;padding:11px 13px}.content{padding:26px}.title{font-size:22px;font-weight:800}.sub{font-size:13px;color:#80899b}.tabs{background:#fff;border:1px solid #e4e8ef;border-radius:14px;padding:16px;margin:18px 0}.tabs span{display:inline-block;margin-right:22px;font-size:13px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{background:#fff;border:1px solid #dfe5ee;border-radius:10px;overflow:hidden}.pic{height:180px;background:linear-gradient(145deg,#eaf2ff,#f8fafc);display:grid;place-items:center;font-size:68px;position:relative}.badge,.cut{position:absolute;top:10px;background:#fff;padding:4px 7px;border-radius:5px;font-size:11px}.badge{left:10px;color:#16845d}.cut{right:10px}.option{position:absolute;left:0;right:0;bottom:0;text-align:center;background:rgba(39,102,165,.72);color:#fff;padding:7px;font-size:12px}.body{padding:13px}.name{font-weight:700;font-size:14px;margin-bottom:7px}.meta{font-size:12px;color:#80899b;line-height:1.6}.price{font-size:12px;font-weight:700;margin-top:10px}.footer{margin-top:34px;background:#fff;padding:28px;text-align:center;color:#8b94a5;font-size:12px;border-top:1px solid #e4e8ef}@media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.sidebar{display:none}.main{margin-left:0}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){.grid{grid-template-columns:1fr}.content{padding:16px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>농작 발주몰</title>
+  <meta name="description" content="농작 B2B 발주몰">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<aside class="sidebar"><div class="brand">농작 발주몰<small>NONGJAK B2B ORDER</small></div><nav class="nav"><a>⌂ 홈</a><a>□ 상품 관리</a><a>▣ 주문 입력</a><a>▤ 주문 관리</a><a>◎ CS 관리</a><a>◉ 정산 관리</a><a>? 공지사항</a></nav></aside>
-<main class="main">
-<header class="top"><input class="search" placeholder="상품을 검색하세요"></header>
-<section class="content">
-<div class="title">상품 리스트</div><div class="sub">필요한 상품을 선택해 발주하세요.</div>
-<div class="tabs"><span>전체보기</span><span>국산 과일</span><span>농산물</span><span>수산물</span><span>식품</span></div>
-<div class="grid">
-<article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 09:30</span>🍈<div class="option">옵션보기</div></div><div class="body"><div class="name">[C-04] 무화과</div><div class="meta">국내산 신선 과일 · 산지직송</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 10:00</span>🎃<div class="option">옵션보기</div></div><div class="body"><div class="name">미니 단호박</div><div class="meta">국내산 · 선별 포장</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 10:30</span>🍄<div class="option">옵션보기</div></div><div class="body"><div class="name">표고버섯 특품</div><div class="meta">국내산 · 산지직송</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">과세</span><span class="cut">발주마감 13:00</span>🟩<div class="option">옵션보기</div></div><div class="body"><div class="name">두번구운 곱창돌김</div><div class="meta">국내산 김 · 20봉 구성</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 09:30</span>🐟<div class="option">옵션보기</div></div><div class="body"><div class="name">영광 굴비 선물세트</div><div class="meta">영광 · 선물용 포장</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 10:00</span>🍇<div class="option">옵션보기</div></div><div class="body"><div class="name">샤인머스캣</div><div class="meta">국내산 · 프리미엄 과일</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">비과세</span><span class="cut">발주마감 11:00</span>🧅<div class="option">옵션보기</div></div><div class="body"><div class="name">무안 햇양파</div><div class="meta">전남 무안 · 산지직송</div><div class="price">공급가 로그인 후 확인 가능</div></div></article><article class="card"><div class="pic"><span class="badge">과세</span><span class="cut">발주마감 10:00</span>🌶️<div class="option">옵션보기</div></div><div class="body"><div class="name">국내산 고춧가루</div><div class="meta">국내산 100% · 김장용</div><div class="price">공급가 로그인 후 확인 가능</div></div></article>
-</div></section>
-<footer class="footer">농작 발주몰 · GitHub Pages 무료 테스트 버전</footer>
-</main>
-</body></html>
+  <div id="app"></div>
+  <div id="toast-root"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
